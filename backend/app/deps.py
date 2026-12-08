@@ -1,5 +1,6 @@
 import hmac
 from datetime import datetime,timezone
+from urllib.parse import urlsplit
 from fastapi import Depends,HTTPException,Request
 from sqlalchemy.orm import Session as DBSession
 from .database import get_db
@@ -24,7 +25,12 @@ def require_roles(*roles):
  return checker
 def require_csrf(request:Request,db:DBSession=Depends(get_db)):
  origin=request.headers.get("origin")
- if origin and origin not in settings.origins: raise HTTPException(status_code=403,detail="Untrusted origin")
+ if origin:
+  origin_parts=urlsplit(origin)
+  request_host=request.headers.get("host","")
+  same_origin=origin_parts.netloc.lower()==request_host.lower() and origin_parts.scheme in {"http","https"}
+  if not same_origin and origin not in settings.origins:
+   raise HTTPException(status_code=403,detail="Untrusted origin")
  csrf=request.cookies.get("ewpms_csrf"); header=request.headers.get("x-csrf-token"); raw=request.cookies.get("ewpms_refresh")
  if not csrf or not header or not hmac.compare_digest(csrf,header) or not raw: raise HTTPException(status_code=403,detail="CSRF validation failed")
  sess=db.query(Session).filter(Session.refresh_hash==digest(raw),Session.revoked_at.is_(None)).first()
