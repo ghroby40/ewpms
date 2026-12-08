@@ -1,4 +1,5 @@
 import hmac
+from datetime import datetime,timezone
 from fastapi import Depends,HTTPException,Request
 from sqlalchemy.orm import Session as DBSession
 from .database import get_db
@@ -12,6 +13,9 @@ def current_user(request:Request,db:DBSession=Depends(get_db)):
  except Exception: raise HTTPException(status_code=401,detail="Invalid or expired session")
  sess=db.get(Session,claims["sid"]); user=db.get(User,int(claims["sub"]))
  if not sess or sess.revoked_at or not user or not user.is_active: raise HTTPException(status_code=401,detail="Session is no longer valid")
+ expires=sess.expires_at
+ if expires.tzinfo is None: expires=expires.replace(tzinfo=timezone.utc)
+ if expires<=datetime.now(timezone.utc): raise HTTPException(status_code=401,detail="Session has expired")
  return user
 def require_roles(*roles):
  def checker(user:User=Depends(current_user)):
