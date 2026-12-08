@@ -8,12 +8,13 @@ from .models import Project, User
 
 router = APIRouter(prefix="/api", tags=["projects"])
 STAFF_ROLES = ("head", "department_manager", "engineer")
+UNKNOWN_PROGRESS_MARKER = "نسبة التنفيذ غير واردة في سجل المتابعة التنفيذي"
 
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=3, max_length=200)
     project_type: str = Field(min_length=2, max_length=80)
-    center: str = Field(min_length=2, max_length=100)
-    village: str = Field(min_length=2, max_length=120)
+    center: str = Field(default="غير محدد", max_length=100)
+    village: str = Field(default="غير محدد", max_length=120)
     contractor: str = Field(default="", max_length=180)
     contractor_email: str = Field(default="", max_length=255)
     consultant: str = Field(default="", max_length=180)
@@ -80,10 +81,11 @@ def dashboard(user: User = Depends(current_user), db: DBSession = Depends(get_db
     projects = visible_projects(db, user)
     today = date.today().isoformat()
     delayed = [p for p in projects if p.target_date and p.target_date < today and p.actual_percent < 100 and p.status != "منتهي"]
-    total = len(projects)
-    average = round(sum(p.actual_percent for p in projects) / total, 1) if total else 0
+    known_progress = [p.actual_percent for p in projects
+                      if UNKNOWN_PROGRESS_MARKER not in (p.notes or "")]
+    average = round(sum(known_progress) / len(known_progress), 1) if known_progress else None
     return {
-        "total_projects": total,
+        "total_projects": len(projects),
         "delayed_projects": len(delayed),
         "completed_projects": sum(1 for p in projects if p.actual_percent >= 100 or p.status == "منتهي"),
         "average_completion": average,
