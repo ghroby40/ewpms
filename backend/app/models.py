@@ -28,3 +28,21 @@ class AuditEvent(Base):
     action: Mapped[str] = mapped_column(String(80))
     detail: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class Project(Base):
+    __tablename__ = "projects"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), index=True)
+    project_type: Mapped[str] = mapped_column(String(80))
+    center: Mapped[str] = mapped_column(String(100), index=True)
+    village: Mapped[str] = mapped_column(String(120), index=True)
+    contractor: Mapped[str] = mapped_column(String(180), default="")
+    contractor_email: Mapped[str] = mapped_column(String(255), default="", index=True)
+    consultant: Mapped[str] = mapped_column(String(180), default="")
+    consultant_email: Mapped[str] = mapped_column(String(255), default="", index=True)
+    planned_percent: Mapped[float] = mapped_column(default=0)
+    actual_percent: Mapped[float] = mapped_column(default=0)
+    status: Mapped[str] = mapped_column(String(40), default="جاري")
+    target_date: Mapped[str] = mapped_column(String(10), default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
