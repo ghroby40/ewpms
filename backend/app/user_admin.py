@@ -3,7 +3,7 @@ from fastapi import APIRouter,Depends,HTTPException
 from pydantic import BaseModel,EmailStr,Field
 from sqlalchemy.orm import Session as DBSession
 from .database import get_db
-from .deps import current_user
+from .deps import current_user,require_csrf
 from .models import User,AuditEvent,Session
 from .security import hash_password
 router=APIRouter(prefix="/api/users",tags=["user administration"])
@@ -26,7 +26,7 @@ def view(user):
 def list_users(actor:User=Depends(current_user),db:DBSession=Depends(get_db)):
  admin(actor)
  return [view(u) for u in db.query(User).order_by(User.id.asc()).all()]
-@router.post("",status_code=201)
+@router.post("",status_code=201,dependencies=[Depends(require_csrf)])
 def create_user(data:UserCreate,actor:User=Depends(current_user),db:DBSession=Depends(get_db)):
  admin(actor)
  email=data.email.lower()
@@ -35,7 +35,7 @@ def create_user(data:UserCreate,actor:User=Depends(current_user),db:DBSession=De
  user=User(email=email,full_name=data.full_name.strip(),password_hash=hash_password(data.password),role=data.role,is_active=True)
  db.add(user); db.flush(); db.add(AuditEvent(user_id=actor.id,action="user_created",detail=f"user_id={user.id};role={user.role}")); db.commit(); db.refresh(user)
  return view(user)
-@router.patch("/{user_id}")
+@router.patch("/{user_id}",dependencies=[Depends(require_csrf)])
 def update_user(user_id:int,data:UserUpdate,actor:User=Depends(current_user),db:DBSession=Depends(get_db)):
  admin(actor)
  user=db.get(User,user_id)
