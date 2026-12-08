@@ -1,0 +1,31 @@
+from fastapi import Depends, HTTPException, Request, status
+from sqlalchemy.orm import Session as DBSession
+from .database import get_db
+from .models import User, Session
+from .security import decode_access
+from .config import settings
+def current_user(request: Request, db: DBSession = Depends(get_db)):
+    token = request.cookies.get("ewpms_access")
+    if not token: raise HTTPException(status_code=401, detail="Authentication required")
+    try: claims = decode_access(token)
+    except Exception: raise HTTPException(status_code=401, detail="Invalid or expired session")
+    sess = db.get(Session, claims["sid"])
+    user = db.get(User, int(claims["sub"]))
+    if not sess or sess.revoked_at or not user or not user.is_active:
+        raise HTTPException(status_code=401, detail="Session is no longer valid")
+    return user
+def require_roles(*roles):
+    def checker(user: User = Depends(current_user)):
+        if user.role not in roles: raise HTTPException(status_code=403, detail="Insufficient permissions")
+        return user
+    return checker
+def require_csrf(request: Request):
+    origin = request.headers.get("origin")
+    if origin and origin not in settings.origins:
+        raise HTTPException(status_code=403, detail="Untrusted origin")
+    cookie = request.cookies.get("ewpms_csrf")
+    header = request.headers.get("x-csrf-token")
+    from .security import digest
+    import hmac
+    if not cookie or not header or not hmac.compare_digest(cookie, header):
+        raise HTTPException(status_code=403, detail="CSRF validation failed")
