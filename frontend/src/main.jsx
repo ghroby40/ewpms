@@ -4,7 +4,7 @@ import{api}from"./api";
 import"./style.css";
 function App(){
  const[user,setUser]=useState(null),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[error,setError]=useState("");
- async function load(){try{setUser(await api("/api/auth/me"))}catch{setUser(null)}}
+ async function load(){try{setUser(await api("/api/auth/me"))}catch{try{const r=await api("/api/auth/refresh",{method:"POST"});setUser(r.user)}catch{setUser(null)}}}
  useEffect(()=>{load()},[]);
  async function login(e){e.preventDefault();setError("");try{const r=await api("/api/auth/login",{method:"POST",body:JSON.stringify({email,password})});setUser(r.user);setPassword("")}catch(x){setError(x.message)}}
  async function logout(){try{await api("/api/auth/logout",{method:"POST"})}finally{setUser(null)}}
