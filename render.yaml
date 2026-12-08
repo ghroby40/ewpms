@@ -2,14 +2,14 @@ databases:
   - name: ewpms-db
     databaseName: ewpms
     user: ewpms
-    plan: basic-256mb
+    plan: free
     region: frankfurt
 
 services:
   - type: web
     name: ewpms
     runtime: docker
-    plan: starter
+    plan: free
     region: frankfurt
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
