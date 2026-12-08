@@ -1,22 +1,32 @@
 from datetime import datetime,timezone
 from fastapi import APIRouter,Depends,HTTPException
-from pydantic import BaseModel,EmailStr,Field
+from pydantic import BaseModel,Field,field_validator
 from sqlalchemy.orm import Session as DBSession
 from .database import get_db
 from .deps import current_user,require_csrf
 from .models import User,AuditEvent,Session
 from .security import hash_password
+from .schemas import normalize_email
+
 router=APIRouter(prefix="/api/users",tags=["user administration"])
 ROLES={"head","department_manager","engineer","contractor","consultant"}
+
 class UserCreate(BaseModel):
- email:EmailStr
+ email:str
  full_name:str=Field(min_length=2,max_length=160)
  password:str=Field(min_length=12,max_length=128)
  role:str
+
+ @field_validator("email")
+ @classmethod
+ def validate_email(cls,value):
+  return normalize_email(value)
+
 class UserUpdate(BaseModel):
  full_name:str|None=Field(default=None,min_length=2,max_length=160)
  role:str|None=None
  is_active:bool|None=None
+
 def admin(user):
  if user.role!="head": raise HTTPException(status_code=403,detail="Only the head role can administer users")
  return user
@@ -29,7 +39,7 @@ def list_users(actor:User=Depends(current_user),db:DBSession=Depends(get_db)):
 @router.post("",status_code=201,dependencies=[Depends(require_csrf)])
 def create_user(data:UserCreate,actor:User=Depends(current_user),db:DBSession=Depends(get_db)):
  admin(actor)
- email=data.email.lower()
+ email=data.email
  if data.role not in ROLES: raise HTTPException(status_code=422,detail="Unknown role")
  if db.query(User).filter(User.email==email).first(): raise HTTPException(status_code=409,detail="Email already exists")
  user=User(email=email,full_name=data.full_name.strip(),password_hash=hash_password(data.password),role=data.role,is_active=True)
