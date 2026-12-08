@@ -9,6 +9,7 @@ from .models import User
 from .security import hash_password
 from .auth import router as auth_router
 from .user_admin import router as users_router
+from .projects import router as projects_router
 from .deps import current_user
 
 @asynccontextmanager
@@ -22,17 +23,14 @@ async def lifespan(app):
   finally: db.close()
  yield
 
-app=FastAPI(title="EWPMS API",version="1.0.0",lifespan=lifespan)
+app=FastAPI(title="EWPMS API",version="1.1.0",lifespan=lifespan)
 app.add_middleware(CORSMiddleware,allow_origins=settings.origins,allow_credentials=True,allow_methods=["GET","POST","PATCH","DELETE"],allow_headers=["Content-Type","X-CSRF-Token"])
 app.include_router(auth_router)
 app.include_router(users_router)
+app.include_router(projects_router)
 
 @app.get("/health")
 def health(): return {"status":"ok"}
-
-@app.get("/api/dashboard")
-def dashboard(user=Depends(current_user)):
- return {"message":"Authenticated EWPMS API foundation","role":user.role}
 
 # Serve the compiled Arabic web application from the same origin as the API.
 static_dir=Path(__file__).parent/"static"
