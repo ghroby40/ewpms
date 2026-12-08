@@ -1,0 +1,34 @@
+databases:
+  - name: ewpms-db
+    databaseName: ewpms
+    user: ewpms
+    plan: basic-256mb
+    region: frankfurt
+
+services:
+  - type: web
+    name: ewpms
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ewpms-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: ALLOWED_ORIGINS
+        value: https://ewpms.onrender.com
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
